@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETR GvG Draft Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%94%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">ETR <span>GvG Draft Practice</span></div>
+  <div id="modeTag" class="mode-tag"></div>
+</header>
+
+<main id="app"></main>
+
+<div id="shellModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>เลือกเชล</h3>
+      <button class="btn ghost" id="shellClose" type="button">ปิด</button>
+    </div>
+    <div class="filters" id="shellFilters"></div>
+    <div class="grid shells" id="shellGrid"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<footer class="foot">ข้อมูลและรูปตัวละครจาก prydwen.gg · ใช้ฝึกซ้อมภายในเท่านั้น</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
