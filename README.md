@@ -1,5 +1,7 @@
 # ETR GvG Draft Practice
 
+Live: https://cursefake.github.io/etr-gvg-draft/
+
 Static web app for practising guild-war (GvG) hideout drafts in Etheria: Restart.
 
 - Defense side builds 4 or 5 hideouts (3 characters + 1 shell each, no repeated characters).
