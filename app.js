@@ -37,6 +37,36 @@ function decode(str) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
+/* ---------- compact link (#b=): binary, ~45 chars for 5 houses ----------
+   byte0 = version (2), byte1 = flags (bit0: 5 houses, bit1: shadow, bit2: EUC),
+   then per house 3 char ids + 3 shell ids (0 = none, else id+1), then the defender name as UTF-8. */
+function b64u(bytes) { let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(str) { const b64 = str.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(b64 + '==='.slice((b64.length + 3) % 4)), c => c.charCodeAt(0)); }
+function xor(bytes) { return bytes.map((b, i) => b ^ XK[i % XK.length]); }
+function encodeShort(p) {
+  const out = [2, (p.n === 5 ? 1 : 0) | (p.sh ? 2 : 0) | (p.e ? 4 : 0)];
+  p.h.forEach(r => {
+    r.slice(0, 3).forEach(c => out.push(CHAR_IDS.indexOf(c)));
+    r.slice(3).forEach(s => out.push(s ? SHELL_IDS.indexOf(s) + 1 : 0));
+  });
+  new TextEncoder().encode(p.d || '').forEach(b => out.push(b));
+  if (out.some(v => v < 0 || v > 255)) throw new Error('id out of range');
+  return b64u(xor(Uint8Array.from(out)));
+}
+function decodeShort(str) {
+  const by = xor(unb64u(str));
+  if (by[0] !== 2) throw new Error('bad version');
+  const f = by[1], n = f & 1 ? 5 : 4;
+  const h = [];
+  for (let k = 0; k < n; k++) {
+    const o = 2 + k * 6;
+    if (o + 6 > by.length) throw new Error('short');
+    h.push([...[0, 1, 2].map(i => CHAR_IDS[by[o + i]]), ...[3, 4, 5].map(i => by[o + i] ? SHELL_IDS[by[o + i] - 1] : '')]);
+  }
+  const d = new TextDecoder().decode(by.slice(2 + n * 6));
+  return { v: 2, d, n, sh: f & 2 ? 1 : 0, e: f & 4 ? 1 : 0, h };
+}
+
 /* ---------- shared picker state ---------- */
 const filt = { q: '', rar: 'SSR', el: null };
 let autoShell = true;
@@ -269,7 +299,7 @@ function genLink() {
     v: 1, d: D.name.trim().slice(0, 40), n: D.n, sh: D.shadow ? 1 : 0, e: D.euc ? 1 : 0,
     h: D.houses.slice(0, D.n).map(h => [...h.c, ...h.s.map(s => s || '')]),
   };
-  const url = location.origin + location.pathname + '#d=' + encode(payload);
+  const url = location.origin + location.pathname + '#b=' + encodeShort(payload);
   const missing = D.houses.slice(0, D.n).reduce((a, h) => a + h.s.filter(s => !s).length, 0);
   $('#linkArea').innerHTML = `<div class="linkbox"><input type="text" id="linkOut" readonly value="${esc(url)}">
       <button type="button" class="btn gold" id="copyLink">คัดลอก</button>
@@ -290,8 +320,8 @@ function validPayload(p) {
   if (!p || ![4, 5].includes(p.n) || !Array.isArray(p.h) || p.h.length !== p.n) return false;
   return p.h.every(r => Array.isArray(r) && r.length === 6 && r.slice(0, 3).every(c => CH[c]) && r.slice(3).every(s => !s || SH[s]));
 }
-function startAttack(code) {
-  try { P = decode(code); } catch (e) { P = null; }
+function startAttack(code, short) {
+  try { P = short ? decodeShort(code) : decode(code); } catch (e) { P = null; }
   if (!validPayload(P)) { renderBadLink(); return; }
   if (P.n !== 5) P.e = 0;
   attackKey = KEY + ':atk:' + code.slice(0, 80);
@@ -552,8 +582,8 @@ async function renderResult() {
 
 /* ---------- router ---------- */
 function route() {
-  const m = location.hash.match(/^#d=([A-Za-z0-9_-]+)/);
-  if (m) startAttack(m[1]);
+  const m = location.hash.match(/^#([db])=([A-Za-z0-9_-]+)/);
+  if (m) startAttack(m[2], m[1] === 'b');
   else { D = loadDef(); renderDefense(); }
 }
 window.addEventListener('hashchange', route);
