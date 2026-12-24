@@ -306,9 +306,34 @@ function genLink() {
       <a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">ลองบุกเอง</a></div>
     ${missing ? `<div class="notice warn" style="margin-top:10px">ยังไม่ได้ใส่เชล ${missing} ช่อง (ส่งลิงก์ได้ ฝั่งบุกจะเห็นเป็น "ไม่มีเชล")</div>` : ''}`;
   $('#copyLink').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); }
+    const v = $('#linkOut').value;
+    try { await navigator.clipboard.writeText(v); toast('คัดลอกลิงก์แล้ว'); }
     catch (e) { $('#linkOut').select(); toast('กด Ctrl+C เพื่อคัดลอก'); }
   });
+  shortenLink(url);
+}
+
+/* Shorten with is.gd; keep the full link if it fails. Results cached per link. */
+async function shortenLink(url) {
+  const out = $('#linkOut'), btn = $('#copyLink');
+  const note = document.createElement('div'); note.className = 'small mute'; note.style.marginTop = '6px';
+  $('#linkArea').querySelector('.linkbox').after(note);
+  const cacheKey = KEY + ':short:' + url;
+  let short = localStorage.getItem(cacheKey);
+  if (!short) {
+    note.textContent = 'กำลังย่อลิงก์...'; btn.disabled = true;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+      const r = await fetch('https://is.gd/create.php?format=json&url=' + encodeURIComponent(url), { signal: ctl.signal });
+      clearTimeout(t);
+      const j = await r.json();
+      if (j && typeof j.shorturl === 'string' && /^https:\/\/is\.gd\/[A-Za-z0-9_]+$/.test(j.shorturl)) { short = j.shorturl; localStorage.setItem(cacheKey, short); }
+    } catch (e) { short = null; }
+    btn.disabled = false;
+  }
+  if (!out.isConnected) return;
+  if (short) { out.value = short; note.textContent = 'ย่อลิงก์ด้วย is.gd แล้ว'; }
+  else note.textContent = 'ย่อลิงก์ไม่สำเร็จ ใช้ลิงก์เต็มแทนได้เลย';
 }
 
 /* =====================================================================
