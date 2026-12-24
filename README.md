@@ -9,4 +9,4 @@ Static web app for practising guild-war (GvG) hideout drafts in Etheria: Restart
 - The defense is encoded in the share link (`#d=...`); nothing is stored on a server.
 - The attacker drafts 3 characters per hideout (no repeats) and gets a result image.
 
-Character and shell data/images: prydwen.gg (Dec 2026). Element colours: Reason = red, Odd = blue, Hollow = green, Disorder = dark, Constant = light.
+Character and shell data/images: prydwen.gg (Dec 2026). Getsu Rin card: cropped from an in-game card screenshot (not on Prydwen yet). Element colours: Reason = red, Odd = blue, Hollow = green, Disorder = dark, Constant = light.
